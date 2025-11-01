@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>DSS Earner — User</title>
+
+<!-- Telegram Web App -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<style>
+  :root{--g1:#ff7a18;--g2:#ff4d6d;--g3:#5b21b6}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+  body{background:linear-gradient(135deg,var(--g1),var(--g2) 45%,var(--g3) 100%);-webkit-font-smoothing:antialiased;color:#0b1220;display:flex;justify-content:center}
+  .wrap{width:420px;max-width:96vw;padding:14px}
+  header{display:flex;justify-content:space-between;align-items:center;color:#fff;padding:12px 6px}
+  header .brand{font-weight:800;font-size:18px}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 8px 24px rgba(11,17,32,0.12)}
+  .tabs{display:flex;gap:8px;margin-bottom:10px}
+  .tab{flex:1;padding:9px;border-radius:10px;text-align:center;background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-weight:700}
+  .tab.active{background:#fff;color:#0b1220}
+  .btn{background:linear-gradient(90deg,var(--g1),var(--g2));color:#fff;border:none;padding:10px 14px;border-radius:10px;font-weight:800;cursor:pointer}
+  .btn-ghost{border:1px solid #e5e7eb;padding:8px 12px;border-radius:10px;background:transparent;cursor:pointer}
+  .small{font-size:13px;color:#6b7280}
+  input,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e5e7eb}
+  footer{color:rgba(255,255,255,0.9);text-align:center;margin-top:12px}
+  #ad_container{min-height:70px}
+  .notice{background:#fff3cd;padding:10px;border-radius:8px;color:#92400e;margin-bottom:10px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">DSS Earner</div>
+      <div style="text-align:right">
+        <div style="font-size:12px;color:rgba(255,255,255,0.9)">Balance</div>
+        <div id="balance_display" style="font-weight:900;font-size:18px;color:#fff">৳0.00</div>
+      </div>
+    </header>
+
+    <!-- Not from Telegram -->
+    <div id="not_in_tg" class="card" style="display:none">
+      <div class="notice">এই পেইজটি Telegram ইন-অ্যাপ থেকে খুলুন — টেলিগ্রাম থেকে ওপেন করলে অটো-লগইন হবে।</div>
+      <div style="text-align:center">
+        <a id="open_bot_link" class="btn-ghost" target="_blank" rel="noopener">Open in Telegram</a>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <div id="tab_home" class="tab active">Home</div>
+      <div id="tab_tasks" class="tab">Tasks</div>
+      <div id="tab_withdraw" class="tab">Withdraw</div>
+    </div>
+
+    <!-- HOME -->
+    <div id="page_home">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="small">Welcome</div>
+            <div id="user_name" style="font-weight:800;font-size:18px">User</div>
+            <div id="user_handle" class="small">@username</div>
+          </div>
+          <div style="text-align:right">
+            <div class="small">Daily Ads</div>
+            <div id="daily_count" style="font-weight:800;font-size:18px">0 / 10</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">Refer & Earn</h3>
+        <div class="small">Per referral you get <b>৳0.75</b>.</div>
+        <div style="margin-top:10px"><input id="ref_link" readonly></div>
+        <div style="margin-top:10px;text-align:right"><button class="btn-ghost" onclick="copyReferral()">Copy Link</button></div>
+      </div>
+    </div>
+
+    <!-- TASKS -->
+    <div id="page_tasks" style="display:none">
+      <div class="card">
+        <h3 style="margin:0 0 8px">Adsterra Offer (Direct)</h3>
+        <div class="small">Open advertiser link & stay 30s → get <b>৳0.50</b></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+          <div>
+            <div style="font-weight:700">Adsterra Direct</div>
+            <div class="small">Signup/visit required</div>
+          </div>
+          <div><button id="openOfferBtn" class="btn">Open Offer</button></div>
+        </div>
+        <div id="offer_status" style="margin-top:10px" class="small"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px">Social / Banner Ads</h3>
+        <div class="small">Social bar & banner (network injects here)</div>
+        <div id="ad_container" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+    <!-- WITHDRAW -->
+    <div id="page_withdraw" style="display:none">
+      <div class="card">
+        <h3 style="margin:0 0 8px">Withdraw</h3>
+        <div class="small">Minimum withdraw: <b>৳120</b>. Minimum <b>7</b> referrals required.</div>
+
+        <div style="margin-top:10px"><label class="small">Method</label><select id="wd_method"><option>bkash</option><option>nagad</option><option>bank</option></select></div>
+        <div style="margin-top:10px"><label class="small">Account</label><input id="wd_account" placeholder="Account or UPI"/></div>
+        <div style="margin-top:10px"><label class="small">Amount (৳)</label><input id="wd_amount" type="number" placeholder="e.g., 120"/></div>
+        <div style="margin-top:12px;text-align:right"><button class="btn" id="submitWithdrawBtn">Request Withdraw</button></div>
+        <div id="wd_msg" style="margin-top:10px;color:#b91c1c"></div>
+      </div>
+    </div>
+
+    <footer style="margin-top:10px">© DSS Earner</footer>
+  </div>
+
+<!-- Ad scripts will be injected dynamically at the end -->
+
+<!-- Firebase (Realtime DB) -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getDatabase, ref, get, set, push, update, query, orderByChild, equalTo, runTransaction } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+  // ---------- Firebase SDK (your project info) ----------
+  const firebaseConfig = {
+    apiKey: "AIzaSyCEEcNhTcsEkY1ET27kSR6xL8y-TD118rI",
+    authDomain: "dss-earner.firebaseapp.com",
+    databaseURL: "https://dss-earner-default-rtdb.firebaseio.com",
+    projectId: "dss-earner",
+    storageBucket: "dss-earner.firebasestorage.app",
+    messagingSenderId: "304338670657",
+    appId: "1:304338670657:web:5b762cdf53541eb02a62c0"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // Constants & ads
+  const AD_LINK = "https://www.effectivegatecpm.com/d1gguwqxp?key=9ccd2a5ac476c9d497b39e1a148793f0";
+  const REWARD_OFFER = 0.50;
+  const REWARD_REF = 0.75;
+  const MIN_WITHDRAW = 120;
+  const MIN_REFERRALS = 7;
+  const DAILY_LIMIT = 10;
+
+  // UI refs
+  const notInTgEl = document.getElementById('not_in_tg');
+  const userNameEl = document.getElementById('user_name');
+  const userHandleEl = document.getElementById('user_handle');
+  const balanceEl = document.getElementById('balance_display');
+  const dailyCountEl = document.getElementById('daily_count');
+  const refLinkInput = document.getElementById('ref_link');
+  const offerStatusEl = document.getElementById('offer_status');
+  const adContainer = document.getElementById('ad_container');
+  const wdMsg = document.getElementById('wd_msg');
+
+  // Telegram
+  const tg = window.Telegram?.WebApp;
+  let tgUser = null;
+  let localUser = null;
+  let currentOfferToken = null;
+
+  // page tabs
+  document.getElementById('tab_home').onclick = ()=> switchTab('home');
+  document.getElementById('tab_tasks').onclick = ()=> switchTab('tasks');
+  document.getElementById('tab_withdraw').onclick = ()=> switchTab('withdraw');
+
+  function switchTab(name){
+    document.getElementById('page_home').style.display = name==='home'?'block':'none';
+    document.getElementById('page_tasks').style.display = name==='tasks'?'block':'none';
+    document.getElementById('page_withdraw').style.display = name==='withdraw'?'block':'none';
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById('tab_'+name).classList.add('active');
+  }
+
+  // helper: build t.me start link for referral
+  function buildStartLink(refCode){
+    // NOTE: replace 'DSSEarner' with your actual Bot username if different
+    return `https://t.me/DSSEarner?start=ref_${refCode}`;
+  }
+
+  // dynamic ad loader (uses https)
+  function injectAdScripts(){
+    // social/native
+    const s = document.createElement('script');
+    s.src = "https://pl27896379.effectivegatecpm.com/a0/33/d0/a033d08e95956fd914684b1fff0b8680.js";
+    s.async = true;
+    document.body.appendChild(s);
+
+    // banner invoke script (example)
+    const inline = document.createElement('script');
+    inline.type = 'text/javascript';
+    inline.text = `
+      atOptions = {
+        'key' : '30921df49dc35be6701cc3d7f8ca8108',
+        'format' : 'iframe',
+        'height' : 50,
+        'width' : 320,
+        'params' : {}
+      };
+    `;
+    document.body.appendChild(inline);
+    const s2 = document.createElement('script');
+    s2.src = "https://www.highperformanceformat.com/30921df49dc35be6701cc3d7f8ca8108/invoke.js";
+    s2.async = true;
+    document.body.appendChild(s2);
+  }
+
+  // called onload to inject ads (helps with Vercel/Github delay)
+  function reloadAds(){
+    // remove previous ad scripts (if any)
+    // (simple approach: just inject new ones)
+    injectAdScripts();
+  }
+
+  // main init
+  window.addEventListener('load', async ()=> {
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user){
+      tgUser = tg.initDataUnsafe.user;
+      userNameEl.textContent = tgUser.first_name || 'User';
+      userHandleEl.textContent = tgUser.username ? '@'+tgUser.username : '';
+      await loadOrCreateUser();
+      render();
+      // mount ads dynamically after render
+      reloadAds();
+      // bind offer button
+      document.getElementById('openOfferBtn').addEventListener('click', openOffer);
+      document.getElementById('submitWithdrawBtn').addEventListener('click', submitWithdraw);
+    } else {
+      // not opened from Telegram — show advice and build open link
+      notInTgEl.style.display = 'block';
+      // if a start param exists (someone opened direct url with ?start=...), preserve it
+      const params = new URLSearchParams(window.location.search);
+      const startParam = params.get('start') || '';
+      // build bot open link (if user has local user created it won't exist yet; use placeholder)
+      if (startParam && startParam.startsWith('ref_')) {
+        document.getElementById('open_bot_link').href = `https://t.me/DSSEarner?start=${startParam}`;
+      } else {
+        // open bot without start
+        document.getElementById('open_bot_link').href = 'https://t.me/DSSEarner';
+      }
+      // still inject ad placeholders so page shows ads area (optional)
+      reloadAds();
+      // wire withdraw button to show message
+      document.getElementById('submitWithdrawBtn').addEventListener('click', ()=> { wdMsg.textContent = 'Open this page inside Telegram app to request withdraw.'; });
+      document.getElementById('openOfferBtn').addEventListener('click', ()=> { showOfferMsg('Open inside Telegram app to earn'); });
+    }
+  });
+
+  // load existing user or create new (works only when tgUser present)
+  async function loadOrCreateUser(){
+    const uid = String(tgUser.id);
+    const userRef = ref(db, 'users/' + uid);
+    const snap = await get(userRef);
+    if (snap && snap.exists()){
+      localUser = snap.val();
+      localUser.uid = uid;
+    } else {
+      // handle referral start param
+      const params = new URLSearchParams(window.location.search);
+      const start = params.get('start') || '';
+      let referredBy = null;
+      if (start){
+        const maybe = start.startsWith('ref_')? start.slice(4) : start;
+        // query users where referralCode == maybe
+        const q = query(ref(db,'users'), orderByChild('referralCode'), equalTo(maybe));
+        const qSnap = await get(q);
+        if (qSnap && qSnap.exists()){
+          const data = qSnap.val();
+          const keys = Object.keys(data);
+          referredBy = maybe;
+          const refId = keys[0];
+          const refUserRef = ref(db, 'users/' + refId);
+          // increment referrer balance atomically
+          await runTransaction(refUserRef, (curr) => {
+            if (curr){
+              curr.balance = (Number(curr.balance || 0) + REWARD_REF);
+              curr.totalReferrals = (Number(curr.totalReferrals || 0) + 1);
+            }
+            return curr;
+          });
+          // record referral
+          await push(ref(db,'referrals'), { referrerId: refId, newUserId: uid, amount: REWARD_REF, createdAt: Date.now() });
+        }
+      }
+      const code = Math.random().toString(36).slice(2,8).toUpperCase();
+      const base = {
+        uid, name: tgUser.first_name||'', username: tgUser.username||'', balance: 0.00,
+        referralCode: code, referredBy: referredBy || null, totalReferrals: 0,
+        dailyAdCount: 0, lastAdDate: (new Date()).toISOString().split('T')[0],
+        createdAt: Date.now()
+      };
+      await set(userRef, base);
+      localUser = base;
+    }
+  }
+
+  function render(){
+    if (!localUser) return;
+    balanceEl.textContent = '৳' + Number(localUser.balance || 0).toFixed(2);
+    dailyCountEl.textContent = `${localUser.dailyAdCount||0} / ${DAILY_LIMIT}`;
+    // IMPORTANT: create a *t.me start* referral link so clicking it opens Telegram (not direct site)
+    refLinkInput.value = buildStartLink(localUser.referralCode);
+  }
+
+  function mountAds(){
+    adContainer.innerHTML = '<div id="social_ad_area"></div>';
+  }
+
+  // Offer/open direct link and credit after 30s
+  async function openOffer(){
+    if (!localUser) return showOfferMsg('loading...');
+    // check daily limit
+    const today = (new Date()).toISOString().split('T')[0];
+    if (localUser.lastAdDate !== today){
+      localUser.dailyAdCount = 0;
+      localUser.lastAdDate = today;
+    }
+    if ((localUser.dailyAdCount || 0) >= DAILY_LIMIT) return showOfferMsg('Daily limit reached');
+
+    currentOfferToken = 'offer_'+Date.now()+'_'+Math.random().toString(36).slice(2,8);
+    // create offer record pending
+    await push(ref(db,'offers'), { uid: localUser.uid, token: currentOfferToken, status:'pending', createdAt: Date.now(), type:'adsterra_direct' });
+
+    // open ad in new tab (user will be taken to advertiser)
+    window.open(AD_LINK, '_blank', 'noopener');
+
+    // countdown
+    let sec = 30;
+    showOfferMsg(`Please wait ${sec}s...`);
+    const iv = setInterval(()=> {
+      sec--;
+      showOfferMsg(`Please wait ${sec}s...`);
+      if (sec <= 0){
+        clearInterval(iv);
+        showOfferMsg('Processing...');
+        creditOffer(currentOfferToken).then(()=> currentOfferToken = null);
+      }
+    },1000);
+  }
+
+  function showOfferMsg(txt){
+    offerStatusEl.textContent = txt;
+    setTimeout(()=>{ if (offerStatusEl.textContent === txt) offerStatusEl.textContent = '' },4000);
+  }
+
+  async function creditOffer(token){
+    try {
+      // find offer record by token
+      const offersSnap = await get(query(ref(db,'offers'), orderByChild('token'), equalTo(token)));
+      let foundKey = null;
+      if (offersSnap && offersSnap.exists()){
+        const obj = offersSnap.val();
+        foundKey = Object.keys(obj)[0];
+      }
+      // atomic update user's balance using transaction
+      const userRef = ref(db,'users/' + localUser.uid);
+      await runTransaction(userRef, (curr) => {
+        if (curr){
+          curr.balance = (Number(curr.balance || 0) + REWARD_OFFER);
+          curr.dailyAdCount = (Number(curr.dailyAdCount || 0) + 1);
+          curr.lastAdDate = (new Date()).toISOString().split('T')[0];
+        }
+        return curr;
+      });
+      // mark offer credited record
+      if (foundKey){
+        await update(ref(db,'offers/' + foundKey), { status:'credited', amount: REWARD_OFFER, creditedAt: Date.now() });
+      } else {
+        await push(ref(db,'offers'), { uid: localUser.uid, token, type:'adsterra_direct', status:'credited', amount: REWARD_OFFER, creditedAt: Date.now(), createdAt: Date.now() });
+      }
+      // add transaction record
+      await push(ref(db,'transactions'), { uid: localUser.uid, type:'credit', source:'adsterra', amount: REWARD_OFFER, createdAt: Date.now() });
+      // reload local user
+      const newSnap = await get(ref(db,'users/' + localUser.uid));
+      if (newSnap && newSnap.exists()){
+        localUser = newSnap.val();
+        localUser.uid = String(tgUser.id);
+      }
+      render();
+      showOfferMsg(`Credited ৳${REWARD_OFFER.toFixed(2)}`);
+    } catch(e){
+      console.error('creditOffer', e);
+      showOfferMsg('Credit failed');
+    }
+  }
+
+  // copy referral
+  window.copyReferral = async function(){
+    try {
+      await navigator.clipboard.writeText(refLinkInput.value);
+      alert('Referral link copied');
+    } catch {
+      alert('Copy failed');
+    }
+  };
+
+  // withdraw request
+  async function submitWithdraw(){
+    wdMsg.textContent = '';
+    if (!localUser) return alert('Loading...');
+    const amt = Number(document.getElementById('wd_amount').value || 0);
+    const acc = document.getElementById('wd_account').value.trim();
+    const method = document.getElementById('wd_method').value;
+    if (!acc) return wdMsg.textContent = 'Enter account details';
+    if (!amt || amt <= 0) return wdMsg.textContent = 'Enter valid amount';
+    if ((localUser.totalReferrals || 0) < MIN_REFERRALS) return wdMsg.textContent = `You need at least ${MIN_REFERRALS} referrals`;
+    if ((localUser.balance || 0) < MIN_WITHDRAW) return wdMsg.textContent = `Minimum balance ${MIN_WITHDRAW}৳ required`;
+    if (amt > (localUser.balance || 0)) return wdMsg.textContent = 'Insufficient balance';
+
+    try {
+      // deduct balance atomically
+      const userRef = ref(db,'users/' + localUser.uid);
+      await runTransaction(userRef, (curr) => {
+        if (curr){
+          const curBal = Number(curr.balance || 0);
+          if (curBal < amt) return; // abort transaction
+          curr.balance = curBal - amt;
+        }
+        return curr;
+      });
+      // push withdrawal record
+      await push(ref(db,'withdrawals'), { userId: localUser.uid, userName: localUser.name || '', method, account: acc, amount: amt, status:'pending', requestedAt: Date.now() });
+      // refresh local
+      const newSnap = await get(ref(db,'users/' + localUser.uid));
+      if (newSnap && newSnap.exists()){
+        localUser = newSnap.val(); localUser.uid = String(tgUser.id);
+      }
+      render();
+      wdMsg.style.color = 'green';
+      wdMsg.textContent = 'Withdraw request submitted';
+    } catch(e){
+      console.error('withdraw', e);
+      wdMsg.style.color = 'red';
+      wdMsg.textContent = 'Error submitting request';
+    }
+  }
+
+</script>
+
+<!-- Inject Ad scripts at the end (helps compatibility with Vercel/GitHub hosting) -->
+<script>
+  // call this to inject network ad scripts after page load
+  (function(){
+    // Wait a bit so page renders then inject
+    setTimeout(() => {
+      // Social bar script (https)
+      const s = document.createElement('script');
+      s.src = "https://pl27896379.effectivegatecpm.com/a0/33/d0/a033d08e95956fd914684b1fff0b8680.js";
+      s.async = true;
+      document.body.appendChild(s);
+
+      // Banner invoke
+      const inline = document.createElement('script');
+      inline.type = 'text/javascript';
+      inline.text = "atOptions = {'key':'30921df49dc35be6701cc3d7f8ca8108','format':'iframe','height':50,'width':320,'params':{}};";
+      document.body.appendChild(inline);
+      const s2 = document.createElement('script');
+      s2.src = "https://www.highperformanceformat.com/30921df49dc35be6701cc3d7f8ca8108/invoke.js";
+      s2.async = true;
+      document.body.appendChild(s2);
+    }, 1200);
+  })();
+</script>
+
+</body>
+</html>
